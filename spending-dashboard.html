@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Chi Tiêu</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#0f1117;--card:#1a1d27;--card2:#22263a;--accent:#6c63ff;
+    --text:#e8eaf6;--muted:#8b90a7;--border:#2e3352;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+
+  header{background:linear-gradient(135deg,#1e2140,#2d1b69);padding:18px 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+  header h1{font-size:1.35rem;font-weight:700;display:flex;align-items:center;gap:10px}
+  #total-badge{background:rgba(108,99,255,.25);border:1px solid var(--accent);color:#a5a0ff;padding:6px 14px;border-radius:20px;font-size:.85rem;font-weight:600}
+
+  main{max-width:1200px;margin:0 auto;padding:22px 18px;display:grid;gap:20px}
+
+  /* SUMMARY */
+  .summary{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .cat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 10px;text-align:center;position:relative;overflow:hidden;transition:transform .2s}
+  .cat-card:hover{transform:translateY(-3px)}
+  .cat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0}
+  .cat-card:nth-child(1)::before{background:#6c63ff}.cat-card:nth-child(2)::before{background:#ff6584}
+  .cat-card:nth-child(3)::before{background:#43d9ad}.cat-card:nth-child(4)::before{background:#ffd166}
+  .cat-card:nth-child(5)::before{background:#ff9f43}
+  .cat-card .icon{font-size:1.5rem;margin-bottom:5px}
+  .cat-card .name{font-size:.7rem;color:var(--muted);margin-bottom:4px;line-height:1.3}
+  .cat-card .amount{font-size:.95rem;font-weight:700}
+  .cat-card:nth-child(1) .amount{color:#6c63ff}.cat-card:nth-child(2) .amount{color:#ff6584}
+  .cat-card:nth-child(3) .amount{color:#43d9ad}.cat-card:nth-child(4) .amount{color:#ffd166}
+  .cat-card:nth-child(5) .amount{color:#ff9f43}
+
+  .grid2{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+
+  /* FORM */
+  .form-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px}
+  .form-card h2{font-size:1rem;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  label{display:block;font-size:.75rem;color:var(--muted);margin:10px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-size:.9rem;outline:none;transition:border-color .2s;font-family:inherit}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:58px}
+  .btn-add{margin-top:16px;width:100%;padding:12px;background:linear-gradient(135deg,#6c63ff,#a855f7);border:none;color:#fff;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;transition:opacity .2s,transform .15s}
+  .btn-add:hover{opacity:.9;transform:translateY(-1px)}
+
+  /* CHARTS */
+  .charts-col{display:grid;gap:20px}
+  .chart-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}
+  .chart-card h2{font-size:1rem;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .pie-wrap{height:210px;display:flex;justify-content:center}
+  .bar-wrap{height:190px}
+
+  /* TRANSACTIONS */
+  .tx-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px}
+  .tx-card h2{font-size:1rem;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+  .btn-clear{background:rgba(255,101,132,.12);border:1px solid rgba(255,101,132,.3);color:#ff6584;padding:5px 12px;border-radius:8px;font-size:.78rem;cursor:pointer;font-weight:600}
+  .btn-clear:hover{background:rgba(255,101,132,.22)}
+  .tx-list{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;padding-right:4px}
+  .tx-list::-webkit-scrollbar{width:4px}
+  .tx-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  .tx-item{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:10px;padding:10px 12px;transition:background .15s}
+  .tx-item:hover{background:#2a2e45}
+  .tx-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .tx-info{flex:1;min-width:0}
+  .tx-info .tx-cat{font-size:.72rem;color:var(--muted)}
+  .tx-info .tx-note{font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx-right{text-align:right;flex-shrink:0}
+  .tx-right .tx-amt{font-weight:700;font-size:.9rem}
+  .tx-right .tx-date{font-size:.68rem;color:var(--muted)}
+  .btn-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:2px 6px;border-radius:6px;transition:color .15s,background .15s;line-height:1}
+  .btn-del:hover{color:#ff6584;background:rgba(255,101,132,.15)}
+  .empty{text-align:center;color:var(--muted);padding:28px;font-size:.88rem}
+
+  /* AI ADVICE */
+  .ai-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px}
+  .ai-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .ai-card-header h2{font-size:1rem;display:flex;align-items:center;gap:8px}
+  .btn-ai{background:linear-gradient(135deg,#43d9ad22,#6c63ff22);border:1px solid #43d9ad66;color:#43d9ad;padding:7px 16px;border-radius:10px;font-size:.82rem;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+  .btn-ai:hover{background:linear-gradient(135deg,#43d9ad33,#6c63ff33);border-color:#43d9ad}
+  .btn-ai:disabled{opacity:.5;cursor:not-allowed}
+  .ai-body{min-height:80px;line-height:1.7;font-size:.88rem}
+  .ai-placeholder{color:var(--muted);font-size:.85rem;display:flex;align-items:center;gap:8px}
+  .ai-loading{display:flex;align-items:center;gap:10px;color:#43d9ad;font-size:.88rem}
+  .dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:#43d9ad;animation:dot 1.2s infinite}
+  .dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+  @keyframes dot{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+  .ai-result{color:var(--text)}
+  .ai-result .advice-block{background:var(--card2);border-left:3px solid #43d9ad;border-radius:0 10px 10px 0;padding:12px 14px;margin:10px 0}
+  .ai-result .warn-block{background:#2d1b1b;border-left:3px solid #ff6584;border-radius:0 10px 10px 0;padding:12px 14px;margin:10px 0}
+  .ai-result .ok-block{background:#0f2820;border-left:3px solid #43d9ad;border-radius:0 10px 10px 0;padding:12px 14px;margin:10px 0}
+  .ai-error{color:#ff6584;font-size:.85rem;padding:10px;background:rgba(255,101,132,.08);border-radius:8px}
+
+  #toast{position:fixed;bottom:22px;right:22px;background:#43d9ad;color:#0f1117;padding:9px 16px;border-radius:10px;font-weight:700;font-size:.86rem;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;z-index:999}
+  #toast.show{opacity:1;transform:translateY(0)}
+
+  @media(max-width:900px){.summary{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
+  @media(max-width:560px){.summary{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>💰</span> Dashboard Chi Tiêu</h1>
+  <div id="total-badge">Tổng: <span id="hdr-total">0 ₫</span></div>
+</header>
+
+<main>
+  <div class="summary">
+    <div class="cat-card"><div class="icon">🍜</div><div class="name">Ăn uống</div><div class="amount" id="s0">0 ₫</div></div>
+    <div class="cat-card"><div class="icon">📚</div><div class="name">Học tập</div><div class="amount" id="s1">0 ₫</div></div>
+    <div class="cat-card"><div class="icon">🚗</div><div class="name">Đi lại</div><div class="amount" id="s2">0 ₫</div></div>
+    <div class="cat-card"><div class="icon">🎮</div><div class="name">Giải trí & Mua sắm</div><div class="amount" id="s3">0 ₫</div></div>
+    <div class="cat-card"><div class="icon">📦</div><div class="name">Khác</div><div class="amount" id="s4">0 ₫</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="form-card">
+      <h2>➕ Thêm khoản chi</h2>
+      <label>Danh mục</label>
+      <select id="cat">
+        <option value="0">🍜 Ăn uống (ăn sáng, trà sữa, ăn vặt…)</option>
+        <option value="1">📚 Học tập (sách, tài liệu, khóa học…)</option>
+        <option value="2">🚗 Đi lại (xăng xe, gửi xe, xe bus…)</option>
+        <option value="3">🎮 Giải trí & Mua sắm (phim, game, quần áo…)</option>
+        <option value="4">📦 Khác (quà tặng, đóng quỹ, chi đột xuất…)</option>
+      </select>
+      <label>Số tiền (₫)</label>
+      <input type="number" id="amt" placeholder="Vd: 35000" min="0">
+      <label>Ghi chú (tuỳ chọn)</label>
+      <textarea id="note" placeholder="Vd: Trà sữa với bạn, mua sách giáo trình..."></textarea>
+      <button class="btn-add" onclick="addEntry()">💾 Lưu khoản chi</button>
+    </div>
+
+    <div class="charts-col">
+      <div class="chart-card">
+        <h2>🥧 Tỷ lệ chi tiêu</h2>
+        <div class="pie-wrap"><canvas id="pieChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h2>📊 So sánh các khoản</h2>
+        <div class="bar-wrap"><canvas id="barChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS -->
+  <div class="tx-card">
+    <h2>
+      <span>🧾 Lịch sử giao dịch</span>
+      <button class="btn-clear" onclick="clearAll()">🗑 Xoá tất cả</button>
+    </h2>
+    <div class="tx-list" id="txList">
+      <div class="empty">Chưa có giao dịch nào. Hãy thêm khoản chi đầu tiên! 🙌</div>
+    </div>
+  </div>
+
+  <!-- AI ADVICE -->
+  <div class="ai-card">
+    <div class="ai-card-header">
+      <h2>🤖 Phân tích & Lời khuyên AI</h2>
+      <button class="btn-ai" id="btnAi" onclick="getAdvice()">
+        <span>✨</span> Phân tích chi tiêu
+      </button>
+    </div>
+    <div class="ai-body" id="aiBody">
+      <div class="ai-placeholder">💡 Nhấn <strong>"Phân tích chi tiêu"</strong> để AI nhận xét về thói quen chi tiêu của bạn và đưa ra lời khuyên cá nhân hoá.</div>
+    </div>
+  </div>
+</main>
+
+<div id="toast">✅ Đã lưu!</div>
+
+<script>
+const CATS=[
+  {name:'Ăn uống',icon:'🍜',color:'#6c63ff'},
+  {name:'Học tập',icon:'📚',color:'#ff6584'},
+  {name:'Đi lại',icon:'🚗',color:'#43d9ad'},
+  {name:'Giải trí & Mua sắm',icon:'🎮',color:'#ffd166'},
+  {name:'Khác',icon:'📦',color:'#ff9f43'},
+];
+let entries=[];
+
+// Charts
+const pieChart=new Chart(document.getElementById('pieChart').getContext('2d'),{
+  type:'doughnut',
+  data:{labels:CATS.map(c=>c.name),datasets:[{data:[0,0,0,0,0],backgroundColor:CATS.map(c=>c.color),borderColor:'#1a1d27',borderWidth:3,hoverOffset:8}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{
+    legend:{position:'right',labels:{color:'#e8eaf6',font:{size:11},padding:12,boxWidth:12}},
+    tooltip:{callbacks:{label:ctx=>` ${fmtFull(ctx.raw)} (${ctx.dataset.data.reduce((a,b)=>a+b,0)===0?'0':(ctx.raw/ctx.dataset.data.reduce((a,b)=>a+b,0)*100).toFixed(1)}%)`}}
+  },cutout:'62%'}
+});
+const barChart=new Chart(document.getElementById('barChart').getContext('2d'),{
+  type:'bar',
+  data:{labels:CATS.map(c=>`${c.icon} ${c.name}`),datasets:[{label:'Chi tiêu',data:[0,0,0,0,0],backgroundColor:CATS.map(c=>c.color+'cc'),borderColor:CATS.map(c=>c.color),borderWidth:2,borderRadius:8}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmtFull(ctx.raw)}}},
+    scales:{x:{ticks:{color:'#8b90a7',font:{size:10}},grid:{color:'#2e3352'}},y:{ticks:{color:'#8b90a7',callback:v=>fmt(v)+'₫',font:{size:10}},grid:{color:'#2e3352'}}}}
+});
+
+function fmt(n){if(n>=1e9)return(n/1e9).toFixed(1)+'tỷ';if(n>=1e6)return(n/1e6).toFixed(1)+'tr';if(n>=1e3)return(n/1e3).toFixed(0)+'k';return n.toString()}
+function fmtFull(n){return n.toLocaleString('vi-VN')+' ₫'}
+
+function addEntry(){
+  const cat=parseInt(document.getElementById('cat').value);
+  const amt=parseFloat(document.getElementById('amt').value);
+  const note=document.getElementById('note').value.trim();
+  if(!amt||amt<=0){const el=document.getElementById('amt');el.style.borderColor='#ff6584';el.focus();setTimeout(()=>el.style.borderColor='',1200);return}
+  entries.unshift({id:Date.now(),cat,amt,note,date:new Date().toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})});
+  document.getElementById('amt').value='';
+  document.getElementById('note').value='';
+  render();toast();
+}
+
+function deleteEntry(id){
+  if(!confirm('Xoá khoản chi này?'))return;
+  entries=entries.filter(e=>e.id!==id);
+  render();
+}
+
+function clearAll(){
+  if(!entries.length)return;
+  if(confirm('Xoá toàn bộ lịch sử chi tiêu?')){entries=[];render()}
+}
+
+function render(){
+  const totals=[0,0,0,0,0];
+  entries.forEach(e=>totals[e.cat]+=e.amt);
+  const grand=totals.reduce((a,b)=>a+b,0);
+  totals.forEach((v,i)=>document.getElementById('s'+i).textContent=fmtFull(v));
+  document.getElementById('hdr-total').textContent=fmtFull(grand);
+  pieChart.data.datasets[0].data=totals;pieChart.update();
+  barChart.data.datasets[0].data=totals;barChart.update();
+  const list=document.getElementById('txList');
+  if(!entries.length){list.innerHTML='<div class="empty">Chưa có giao dịch nào. Hãy thêm khoản chi đầu tiên! 🙌</div>';return}
+  list.innerHTML=entries.map(e=>`
+    <div class="tx-item">
+      <div class="tx-dot" style="background:${CATS[e.cat].color}"></div>
+      <div class="tx-info">
+        <div class="tx-cat">${CATS[e.cat].icon} ${CATS[e.cat].name}</div>
+        <div class="tx-note">${e.note||'(không có ghi chú)'}</div>
+      </div>
+      <div class="tx-right">
+        <div class="tx-amt" style="color:${CATS[e.cat].color}">${fmtFull(e.amt)}</div>
+        <div class="tx-date">${e.date}</div>
+      </div>
+      <button class="btn-del" onclick="deleteEntry(${e.id})" title="Xoá khoản này">🗑</button>
+    </div>`).join('');
+}
+
+async function getAdvice(){
+  const totals=[0,0,0,0,0];
+  entries.forEach(e=>totals[e.cat]+=e.amt);
+  const grand=totals.reduce((a,b)=>a+b,0);
+  if(grand===0){
+    document.getElementById('aiBody').innerHTML='<div class="ai-error">⚠️ Chưa có dữ liệu chi tiêu. Hãy thêm ít nhất một khoản chi trước!</div>';
+    return;
+  }
+  const btn=document.getElementById('btnAi');
+  btn.disabled=true;
+  document.getElementById('aiBody').innerHTML=`<div class="ai-loading"><div class="dots"><span></span><span></span><span></span></div> AI đang phân tích chi tiêu của bạn...</div>`;
+
+  const prompt=`Bạn là chuyên gia tư vấn tài chính cá nhân cho sinh viên/người trẻ Việt Nam. Dưới đây là dữ liệu chi tiêu của người dùng:
+
+${CATS.map((c,i)=>`- ${c.icon} ${c.name}: ${fmtFull(totals[i])} (${grand>0?(totals[i]/grand*100).toFixed(1):0}%)`).join('\n')}
+- 💰 Tổng chi tiêu: ${fmtFull(grand)}
+- Số giao dịch: ${entries.length}
+
+Hãy phân tích và đưa ra nhận xét ngắn gọn, thực tế bằng tiếng Việt. Cấu trúc phản hồi gồm:
+1. Nhận xét tổng quan (1-2 câu)
+2. Điểm tốt (nếu có)
+3. Cảnh báo hoặc khoản chi cần chú ý (nếu có)
+4. 2-3 lời khuyên cụ thể, thiết thực
+
+Dùng emoji phù hợp. Trả lời tự nhiên, thân thiện như người bạn tư vấn, không quá formal. Không dùng markdown heading (##), chỉ dùng xuống dòng và emoji.`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await res.json();
+    const text=data.content?.map(b=>b.text||'').join('')||'Không nhận được phản hồi.';
+    // render formatted
+    const html=text
+      .replace(/\n\n/g,'</p><p>')
+      .replace(/\n/g,'<br>')
+      .replace(/(⚠️[^\n<]*)/g,'<span style="color:#ffd166;font-weight:600">$1</span>')
+      .replace(/(✅[^\n<]*)/g,'<span style="color:#43d9ad;font-weight:600">$1</span>')
+      .replace(/(❌[^\n<]*)/g,'<span style="color:#ff6584;font-weight:600">$1</span>');
+    document.getElementById('aiBody').innerHTML=`<div class="ai-result"><p>${html}</p></div>`;
+  }catch(e){
+    document.getElementById('aiBody').innerHTML=`<div class="ai-error">❌ Không kết nối được AI. Vui lòng thử lại sau.<br><small>${e.message}</small></div>`;
+  }
+  btn.disabled=false;
+}
+
+function toast(){const t=document.getElementById('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000)}
+render();
+</script>
+</body>
+</html>
